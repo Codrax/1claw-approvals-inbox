@@ -51,6 +51,8 @@ pub struct Confirm {
     pub checked: bool,
     pub error: Option<String>,
     pub busy: bool,
+    /// show the step-up field even below tier 2 (the server asked for it)
+    pub ask_step_up: bool,
 }
 
 #[derive(Default)]
@@ -287,7 +289,7 @@ impl App {
         let Some(i) = self.find(id).cloned() else { return };
         match i.mode() {
             Mode::Decide if i.needs_step_up() || i.high_risk() => {
-                self.confirm = Some(Confirm { id: i.id.clone(), step_up: String::new(), checked: false, error: None, busy: false });
+                self.confirm = Some(Confirm { id: i.id.clone(), step_up: String::new(), checked: false, error: None, busy: false, ask_step_up: i.needs_step_up() });
             }
             Mode::Decide => self.send_decision(&i.id, true, None),
             Mode::RejectOnly => {
@@ -491,7 +493,7 @@ impl App {
                             c.error = Some(e);
                         } else if approve && (e.starts_with("401") || e.starts_with("403")) && self.find(&id).is_some_and(|i| i.mode() == Mode::Decide) {
                             // the server wants a step-up we didn't know about
-                            self.confirm = Some(Confirm { id, step_up: String::new(), checked: true, error: Some(e), busy: false });
+                            self.confirm = Some(Confirm { id, step_up: String::new(), checked: true, error: Some(e), busy: false, ask_step_up: true });
                         } else {
                             self.error(format!("Couldn't decide: {e}"));
                         }

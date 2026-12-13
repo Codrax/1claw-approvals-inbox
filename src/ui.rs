@@ -503,16 +503,20 @@ fn detail(app: &mut App, ui: &mut egui::Ui, sc: &Scheme, i: &Item) {
             }
             if let Some(s) = stats {
                 ui.add_space(4.0);
-                ui.horizontal_wrapped(|ui| {
+                ui.horizontal(|ui| {
                     ui.label(RichText::new(format!("✔ {} approved", s.approved)).color(sc.success));
                     ui.label(RichText::new(format!("✖ {} rejected", s.rejected)).color(sc.error));
-                    if s.lapsed > 0 {
-                        ui.label(RichText::new(format!("{} lapsed", s.lapsed)).color(sc.on_surface_variant));
-                    }
-                    if s.pending > 1 {
-                        ui.label(RichText::new(format!("{} waiting", s.pending)).color(sc.on_surface_variant));
-                    }
                 });
+                let mut more = vec![];
+                if s.lapsed > 0 {
+                    more.push(format!("{} expired or cancelled", s.lapsed));
+                }
+                if s.pending > 1 {
+                    more.push(format!("{} waiting now", s.pending));
+                }
+                if !more.is_empty() {
+                    ui.label(RichText::new(more.join(" · ")).small().color(sc.on_surface_variant));
+                }
                 if !app.history_loaded {
                     ui.label(RichText::new("open History for the full record").small().color(sc.on_surface_variant));
                 }
@@ -1055,7 +1059,7 @@ fn confirm_dialog(app: &mut App, ctx: &egui::Context, sc: &Scheme) {
         if i.high_risk() {
             ui.checkbox(&mut c.checked, "I read the payload and the agent's reason");
         }
-        if i.needs_step_up() {
+        if c.ask_step_up {
             ui.add_space(4.0);
             field_label(ui, sc, "STEP-UP · ACCOUNT PASSWORD OR rat_ RE-AUTH TOKEN");
             let r = ui.add(
@@ -1086,7 +1090,7 @@ fn confirm_dialog(app: &mut App, ctx: &egui::Context, sc: &Scheme) {
             });
         }
         ui.add_space(12.0);
-        let ok = (!i.high_risk() || c.checked) && (!i.needs_step_up() || !c.step_up.trim().is_empty()) && !c.busy;
+        let ok = (!i.high_risk() || c.checked) && (!c.ask_step_up || !c.step_up.trim().is_empty()) && !c.busy;
         ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), 40.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.add_enabled(ok, sc.filled(if c.busy { "Approving..." } else { "✔  Approve" })).clicked() {
                 go = true;
